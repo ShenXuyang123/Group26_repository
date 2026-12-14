@@ -1,17 +1,15 @@
-import json
-import os
-import sys
-
-from script8 import SUBJECT_LINE_WIDTH
+import json   #课外内容 用于保存
+import os    #课外内容 告诉你当前是 Windows
+import sys    #课外内容 输出是打在真的终端窗口上，还是被重定向到了文件里
 
 COL_INDEX = 4
-COL_NAME=18
-COL_SUBJECT = 12
-COL_HOURS = 8
-COL_PERCENT = 7
+COL_NAME=18   #目标名称
+COL_SUBJECT = 12  #科目
+COL_HOURS = 8  # 计划 / 已学 / 剩余 三列共用
+COL_PERCENT = 7  #进度的百分比
 LINE_WIDTH = (1+COL_INDEX+2+COL_NAME+2+COL_SUBJECT+2+COL_HOURS+2+COL_PERCENT)
 SUBJECT_LINE_WIDTH = (1+COL_INDEX+2+COL_NAME+2+COL_SUBJECT+2+COL_HOURS+2+COL_PERCENT)
-DATA_FILE_NAME = "goals.json"DATA_FILE_NAME = "goals.json"
+DATA_FILE_NAME = "goals.json"
 
 if os.name == "nt":
     os.system("")
@@ -64,10 +62,14 @@ def _pad(text,width,align="<"):
         return " "*left + text + " "*(gap - left)
     else:
         return text + " "*gap
+
+
 def _line(char="-"):
-    return paint(chair * LINE_WIDTH,C_BORDER)
-def _subject_line(char="-"):
+    return paint(char * LINE_WIDTH,C_BORDER)
+
+def _subject_line(char="-"):  #绿色直线
     return paint(char*SUBJECT_LINE_WIDTH,C_BORDER)
+
 class Goal:
     def __init__(self,name,subject,planned_hours):
         self.name = name
@@ -77,6 +79,7 @@ class Goal:
     @property
     def name(self):
         return self._name
+
     @name.setter
     def name(self,value):
         if not isinstance(value,str):
@@ -87,5 +90,72 @@ class Goal:
         if len(value) > 30:
             raise ValueError(f"目标名称最多30个字，现在有{len(value)}个")
         self._name = value
-        到第234行，下次继续
 
+    @property
+    def planned_hours(self):
+        return self._planned_hours
+
+    @planned_hours.setter
+    def planned_hours(self, value):
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            raise ValueError(f"计划时长必须是数字，收到的是 {type(value).__name__}")
+        if value <= 0:
+            raise ValueError(f"计划时长必须大于 0，收到的是 {value}")
+        if value > 500:
+            raise ValueError(f"计划时长不能超过 500 小时，收到的是 {value}")
+        self._planned_hours = float(value)
+
+    @property
+    def done_hours(self):
+        return self._done_hours
+
+    @property
+    def progress(self):
+        percent = self._done_hours / self._planned_hours * 100
+        if percent > 100.0:
+            percent = 100.0
+        return percent
+
+    @property
+    def status(self):
+        if self.is_finished():
+            return "已达成"
+        elif self._done_hours == 0:
+            return "未开始"
+        else:
+            return "进行中"
+
+    def log_hours(self, amount):
+        if not isinstance(amount, (int, float)) or isinstance(amount, bool):
+            raise ValueError(f"学习时长必须是数字，收到的是 {type(amount).__name__}")
+        if amount <= 0:
+            raise ValueError(f"学习时长必须大于 0，收到的是 {amount}")
+        self._done_hours = self._done_hours + amount
+        return self._done_hours
+
+    def remaining_hours(self):
+        left = self._planned_hours - self._done_hours
+        if left < 0:
+            left = 0.0
+        return left
+
+    def is_finished(self):
+        return self._done_hours >= self._planned_hours
+
+    def is_started(self):
+        return self._done_hours > 0
+
+    def to_dict(self):
+        data = {
+            "name": self._name,
+            "subject": self._subject,
+            "planned_hours": self._planned_hours,
+            "done_hours": self._done_hours,
+        }
+        return data
+
+    def __str__(self):
+        text = (f"《{self._name}》[{self._subject}]  "
+                + f"{self._done_hours:.1f}/{self._planned_hours:.1f} 小时  "
+                + f"{self.progress:>5.1f}%  {self.status}")
+        return text
